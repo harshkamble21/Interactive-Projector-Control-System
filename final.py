@@ -16,8 +16,8 @@ screen_width, screen_height = pyautogui.size()
 class KalmanTracker:
     def __init__(self):
         self.kalman = cv2.KalmanFilter(4, 2)
-        self.kalman.measurementMatrix = np.array([[1, 0, 0, 0], [0, 1, 0, 0]], np.float32)
-        self.kalman.transitionMatrix = np.array([[1, 0, 1, 0], [0, 1, 0, 1], [0, 0, 1, 0], [0, 0, 0, 1]], np.float32)
+        self.kalman.measurementMatrix = np.array([[1, 1, 0, 0], [0, 1, 0, 0]], np.float32)
+        self.kalman.transitionMatrix = np.array([[1, 1, 1, 0], [0, 1, 0, 1], [0, 0, 1, 0], [0, 0, 0, 1]], np.float32)
         self.kalman.processNoiseCov = np.eye(4, dtype=np.float32) * 0.03
 
     def update(self, x, y):
@@ -46,69 +46,6 @@ class PerspectiveTransformer:
         ordered[2] = pts[np.argmax(diff_pts)]  # Bottom-left
         ordered[3] = pts[np.argmax(sum_pts)]  # Bottom-right
         return ordered
-
-    def get_points(self, event, x, y, flags, param):
-        if event == cv2.EVENT_LBUTTONDOWN and not self.transform_ready:
-            self.points.append((x, y))
-            print(f"\U0001F4CD Point {len(self.points)}: {x}, {y}")
-            if len(self.points) == 4:
-                print("✅ Four points selected. Computing perspective transform...")
-                pts1 = self.order_points(np.array(self.points))
-                pts2 = np.array([[0, 0], [self.output_width, 0],
-                                 [0, self.output_height], [self.output_width, self.output_height]], dtype="float32")
-                self.matrix = cv2.getPerspectiveTransform(pts1, pts2)
-                self.transform_ready = True
-                cv2.destroyWindow("Calibration")
-
-    def apply_transform(self, frame):
-        if self.matrix is not None:
-            return cv2.warpPerspective(frame, self.matrix, (self.output_width, self.output_height), flags=cv2.INTER_CUBIC)
-        return frame
-
-# 🖱 Mouse controller
-class MouseController:
-    @staticmethod
-    def move_mouse(x, y, output_width, output_height):
-        mapped_x = max(1, min(int((x / output_width) * screen_width), screen_width - 10))
-        mapped_y = max(1, min(int((y / output_height) * screen_height), screen_height - 10))
-        pyautogui.moveTo(mapped_x, mapped_y, duration=0.01)
-
-# 🧠 Virtual Keyboard Handler
-class VirtualKeyboardController:
-    def __init__(self):
-        self.open_keyboard11 = False
-        self.keyboard_open_time = None
-        self.hover_start_time = None
-        self.padding = 20 
-
-    
-
-    
-    def check_input_field(self, x, y):
-        element = auto.ControlFromPoint(x, y)
-        if element:
-            name = element.Name.lower() if element.Name else ""
-            help_text = element.HelpText.lower() if element.HelpText else ""
-            control_type = element.ControlTypeName
-
-            keywords = ['search', 'type', 'Ask Anything', 'find', 'Search Google or type a URL']
-
-            if any(keyword in name for keyword in keywords) or any(keyword in help_text for keyword in keywords):
-                return True
-
-            # Optional fallback to general input controls
-            if control_type in ['edit', 'document', 'pane']:
-                return True
-
-        return False
-    def is_pen_near_key(self, key_element, pen_x, pen_y):
-        rect = key_element.BoundingRectangle
-        if rect:
-            return (
-                rect.left - self.padding <= pen_x <= rect.right + self.padding and
-                rect.top - self.padding <= pen_y <= rect.bottom + self.padding
-            )
-        return False
 
 
     def open_keyboard(self):
